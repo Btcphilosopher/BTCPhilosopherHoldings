@@ -1,0 +1,838 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101a2b">
+<title>GENII — Artificial Intelligence</title>
+
+<style>
+:root {
+    --navy: #101a2b;
+    --navy2: #17243a;
+    --navy3: #202f47;
+    --blue: #638dbb;
+    --cyan: #74b9d5;
+    --white: #f5f7fa;
+    --muted: #9baabd;
+    --line: #2c3b50;
+    --surface: #ffffff;
+    --green: #5bbd91;
+    --amber: #d6ad66;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Inter, "Segoe UI", Arial, sans-serif;
+    background: #edf0f4;
+    color: #172338;
+    height: 100vh;
+    overflow: hidden;
+}
+
+button, input, textarea {
+    font: inherit;
+}
+
+/* APPLICATION */
+
+.application {
+    display: grid;
+    grid-template-columns: 250px 1fr;
+    height: 100vh;
+}
+
+/* SIDEBAR */
+
+.sidebar {
+    background: var(--navy);
+    color: var(--white);
+    display: flex;
+    flex-direction: column;
+    padding: 24px 17px;
+    border-right: 1px solid #26364c;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 8px 28px;
+}
+
+.brand-symbol {
+    width: 39px;
+    height: 39px;
+    border: 1px solid #6b9ec4;
+    color: #8ec3df;
+    border-radius: 11px;
+    display: grid;
+    place-items: center;
+    font-size: 23px;
+    font-weight: 600;
+}
+
+.brand-name {
+    font-size: 23px;
+    letter-spacing: 4px;
+    font-weight: 700;
+}
+
+.brand-subtitle {
+    font-size: 9px;
+    color: #93a9c1;
+    letter-spacing: 2px;
+    margin-top: 3px;
+}
+
+.nav-label {
+    color: #71839b;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    padding: 18px 10px 9px;
+    text-transform: uppercase;
+}
+
+.nav-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 12px;
+    border-radius: 7px;
+    color: #b9c6d5;
+    font-size: 13px;
+    margin-bottom: 3px;
+    text-decoration: none;
+}
+
+.nav-item.active {
+    background: #263b56;
+    color: white;
+    border-left: 3px solid var(--cyan);
+}
+
+.nav-item .symbol {
+    width: 18px;
+    text-align: center;
+    color: #88b4d2;
+    font-size: 16px;
+}
+
+.nav-item:hover {
+    background: #1e3048;
+}
+
+.sidebar-bottom {
+    margin-top: auto;
+    border-top: 1px solid var(--line);
+    padding-top: 17px;
+}
+
+.model-status {
+    background: #1c2d43;
+    border: 1px solid #30465f;
+    padding: 13px;
+    border-radius: 9px;
+}
+
+.status-heading {
+    font-size: 11px;
+    color: #9eafc1;
+    margin-bottom: 9px;
+}
+
+.status-line {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    color: white;
+}
+
+.status-dot {
+    height: 7px;
+    width: 7px;
+    background: var(--amber);
+    border-radius: 50%;
+}
+
+/* MAIN */
+
+.main {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    background: #f4f6f9;
+}
+
+.topbar {
+    height: 68px;
+    background: white;
+    border-bottom: 1px solid #dfe4eb;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 28px;
+}
+
+.breadcrumb {
+    font-size: 13px;
+    color: #718096;
+}
+
+.breadcrumb strong {
+    color: #26374e;
+    font-weight: 600;
+}
+
+.top-actions {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    font-size: 12px;
+    color: #65748a;
+}
+
+.mode {
+    padding: 7px 12px;
+    background: #edf3f8;
+    color: #416d91;
+    border-radius: 5px;
+    font-weight: 600;
+}
+
+.avatar {
+    height: 33px;
+    width: 33px;
+    border-radius: 50%;
+    background: #dce7f1;
+    display: grid;
+    place-items: center;
+    color: #345675;
+    font-weight: 700;
+}
+
+/* WORKSPACE */
+
+.workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 280px;
+    flex: 1;
+    min-height: 0;
+}
+
+.conversation {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 30px 38px 22px;
+    overflow: auto;
+}
+
+.welcome {
+    max-width: 780px;
+    width: 100%;
+    margin: 35px auto 20px;
+}
+
+.eyebrow {
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: #6b8dab;
+    font-weight: 700;
+    margin-bottom: 15px;
+}
+
+.welcome h1 {
+    font-size: clamp(32px, 4vw, 49px);
+    letter-spacing: -1.8px;
+    color: #182a42;
+    font-weight: 600;
+    margin: 0 0 12px;
+}
+
+.welcome h1 span {
+    color: #648eaf;
+}
+
+.welcome p {
+    color: #718096;
+    font-size: 15px;
+    line-height: 1.7;
+    max-width: 600px;
+    margin: 0;
+}
+
+.conversation-area {
+    max-width: 780px;
+    width: 100%;
+    margin: 28px auto 0;
+    flex: 1;
+}
+
+.message {
+    padding: 18px 20px;
+    border-radius: 10px;
+    margin-bottom: 16px;
+    line-height: 1.7;
+    font-size: 14px;
+}
+
+.user-message {
+    background: #e3ebf3;
+    color: #263c55;
+    margin-left: auto;
+    max-width: 75%;
+}
+
+.ai-message {
+    background: white;
+    border: 1px solid #e1e6ec;
+    color: #3e4d60;
+    max-width: 90%;
+}
+
+.ai-header {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: #345a7b;
+    font-weight: 700;
+    font-size: 12px;
+    margin-bottom: 9px;
+}
+
+.ai-icon {
+    height: 25px;
+    width: 25px;
+    background: #e6eff6;
+    color: #477a9e;
+    border-radius: 7px;
+    display: grid;
+    place-items: center;
+}
+
+/* PROMPTS */
+
+.prompt-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin-top: 30px;
+}
+
+.prompt-card {
+    background: white;
+    border: 1px solid #dfe5ec;
+    padding: 16px;
+    border-radius: 9px;
+}
+
+.prompt-card strong {
+    display: block;
+    font-size: 13px;
+    color: #304861;
+    margin-bottom: 6px;
+}
+
+.prompt-card span {
+    color: #8290a0;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+/* INPUT */
+
+.input-area {
+    max-width: 780px;
+    width: 100%;
+    margin: 20px auto 0;
+}
+
+.input-box {
+    background: white;
+    border: 1px solid #cfd8e3;
+    border-radius: 12px;
+    padding: 15px;
+    box-shadow: 0 5px 20px rgba(25, 45, 70, .04);
+}
+
+.input-box textarea {
+    width: 100%;
+    min-height: 65px;
+    resize: vertical;
+    border: none;
+    outline: none;
+    font-size: 14px;
+    color: #26394f;
+}
+
+.input-box textarea::placeholder {
+    color: #a1adba;
+}
+
+.input-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-top: 1px solid #edf0f4;
+    padding-top: 12px;
+}
+
+.tools {
+    display: flex;
+    gap: 8px;
+}
+
+.tool-button {
+    border: 1px solid #e1e6ec;
+    background: #f7f9fb;
+    padding: 7px 10px;
+    color: #66788d;
+    border-radius: 5px;
+    font-size: 11px;
+}
+
+.send-button {
+    background: #1d3653;
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.disclaimer {
+    font-size: 10px;
+    text-align: center;
+    color: #9ba6b2;
+    padding-top: 11px;
+}
+
+/* RIGHT PANEL */
+
+.right-panel {
+    background: white;
+    border-left: 1px solid #dfe5eb;
+    padding: 24px 18px;
+    overflow-y: auto;
+}
+
+.panel-heading {
+    font-size: 11px;
+    color: #8290a0;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin: 5px 0 17px;
+}
+
+.panel-card {
+    border: 1px solid #e4e9ef;
+    padding: 14px;
+    border-radius: 8px;
+    margin-bottom: 12px;
+}
+
+.panel-card h3 {
+    margin: 0 0 6px;
+    font-size: 13px;
+    color: #30455e;
+}
+
+.panel-card p {
+    margin: 0;
+    color: #8995a4;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.agent-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 2px;
+    border-bottom: 1px solid #edf0f3;
+}
+
+.agent-symbol {
+    width: 31px;
+    height: 31px;
+    background: #edf3f8;
+    color: #547c9e;
+    display: grid;
+    place-items: center;
+    border-radius: 7px;
+    font-size: 14px;
+}
+
+.agent-name {
+    font-size: 12px;
+    color: #3b4d62;
+    font-weight: 600;
+}
+
+.agent-description {
+    font-size: 10px;
+    color: #99a4b1;
+    margin-top: 3px;
+}
+
+.capability {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    padding: 9px 0;
+    color: #64768b;
+    border-bottom: 1px solid #eef1f4;
+}
+
+.capability span:last-child {
+    color: #4d83a7;
+    font-weight: 600;
+}
+
+.footer {
+    border-top: 1px solid #e0e5eb;
+    padding: 10px 25px;
+    color: #9aa5b1;
+    font-size: 10px;
+    display: flex;
+    justify-content: space-between;
+    background: white;
+}
+
+@media(max-width: 1000px) {
+    .workspace {
+        grid-template-columns: 1fr;
+    }
+    .right-panel {
+        display: none;
+    }
+}
+
+@media(max-width: 650px) {
+    .application {
+        grid-template-columns: 65px 1fr;
+    }
+    .sidebar {
+        padding: 15px 7px;
+    }
+    .brand {
+        padding: 0 4px 25px;
+    }
+    .brand-name, .brand-subtitle, .nav-label,
+    .nav-item .nav-text, .model-status {
+        display: none;
+    }
+    .nav-item {
+        justify-content: center;
+        padding: 13px 5px;
+    }
+    .conversation {
+        padding: 20px 15px;
+    }
+    .prompt-grid {
+        grid-template-columns: 1fr;
+    }
+    .topbar {
+        padding: 0 13px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="application">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+
+        <div class="brand">
+            <div class="brand-symbol">G</div>
+            <div>
+                <div class="brand-name">GENII</div>
+                <div class="brand-subtitle">ARTIFICIAL INTELLIGENCE</div>
+            </div>
+        </div>
+
+        <div class="nav-label">Workspace</div>
+
+        <a class="nav-item active" href="#">
+            <span class="symbol">◈</span>
+            <span class="nav-text">New conversation</span>
+        </a>
+
+        <a class="nav-item" href="#">
+            <span class="symbol">▤</span>
+            <span class="nav-text">Conversation history</span>
+        </a>
+
+        <a class="nav-item" href="#">
+            <span class="symbol">⌕</span>
+            <span class="nav-text">Search knowledge</span>
+        </a>
+
+        <div class="nav-label">Intelligence</div>
+
+        <a class="nav-item" href="#">
+            <span class="symbol">⌘</span>
+            <span class="nav-text">Reasoning engine</span>
+        </a>
+
+        <a class="nav-item" href="#">
+            <span class="symbol">▦</span>
+            <span class="nav-text">Research laboratory</span>
+        </a>
+
+        <a class="nav-item" href="#">
+            <span class="symbol">∑</span>
+            <span class="nav-text">Mathematics</span>
+        </a>
+
+        <a class="nav-item" href="#">
+            <span class="symbol">⌨</span>
+            <span class="nav-text">Code intelligence</span>
+        </a>
+
+        <a class="nav-item" href="#">
+            <span class="symbol">◎</span>
+            <span class="nav-text">Multimodal</span>
+        </a>
+
+        <div class="nav-label">System</div>
+
+        <a class="nav-item" href="#">
+            <span class="symbol">⬡</span>
+            <span class="nav-text">Model architecture</span>
+        </a>
+
+        <a class="nav-item" href="#">
+            <span class="symbol">⚙</span>
+            <span class="nav-text">Configuration</span>
+        </a>
+
+        <div class="sidebar-bottom">
+            <div class="model-status">
+                <div class="status-heading">MODEL ENVIRONMENT</div>
+                <div class="status-line">
+                    <span class="status-dot"></span>
+                    Interface preview
+                </div>
+            </div>
+        </div>
+
+    </aside>
+
+    <!-- MAIN APPLICATION -->
+    <main class="main">
+
+        <header class="topbar">
+            <div class="breadcrumb">
+                GENII / <strong>Intelligence Workspace</strong>
+            </div>
+
+            <div class="top-actions">
+                <span class="mode">GENII CORE</span>
+                <span>Model: Not connected</span>
+                <div class="avatar">G</div>
+            </div>
+        </header>
+
+        <div class="workspace">
+
+            <!-- CONVERSATION -->
+            <section class="conversation">
+
+                <div class="welcome">
+                    <div class="eyebrow">GENII ARTIFICIAL INTELLIGENCE SYSTEM</div>
+
+                    <h1>Intelligence, <span>in motion.</span></h1>
+
+                    <p>
+                        Welcome to GENII. Your central environment for
+                        reasoning, research, programming, scientific
+                        exploration and intelligent computation.
+                    </p>
+
+                    <div class="prompt-grid">
+
+                        <div class="prompt-card">
+                            <strong>◈ Advanced reasoning</strong>
+                            <span>Analyse complex problems, develop arguments and explore ideas.</span>
+                        </div>
+
+                        <div class="prompt-card">
+                            <strong>⌨ Software engineering</strong>
+                            <span>Design systems, write code and develop complete applications.</span>
+                        </div>
+
+                        <div class="prompt-card">
+                            <strong>∑ Mathematics and science</strong>
+                            <span>Explore mathematical models, scientific questions and simulations.</span>
+                        </div>
+
+                        <div class="prompt-card">
+                            <strong>▦ Research and knowledge</strong>
+                            <span>Investigate subjects, synthesise information and develop research.</span>
+                        </div>
+
+                    </div>
+                </div>
+
+                <div class="conversation-area">
+
+                    <!-- Conversation messages appear here when connected to a model. -->
+
+                </div>
+
+                <div class="input-area">
+
+                    <div class="input-box">
+
+                        <textarea
+                            placeholder="Ask GENII anything. Develop an idea, write code, analyse a problem..."
+                            aria-label="Message GENII"
+                        ></textarea>
+
+                        <div class="input-controls">
+
+                            <div class="tools">
+                                <button class="tool-button" type="button">＋ Attach</button>
+                                <button class="tool-button" type="button">◈ Reasoning</button>
+                                <button class="tool-button" type="button">⌘ Agents</button>
+                            </div>
+
+                            <button class="send-button" type="button">
+                                Send ↗
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                    <div class="disclaimer">
+                        GENII CORE · Model connection required · Interface preview
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- INTELLIGENCE PANEL -->
+            <aside class="right-panel">
+
+                <div class="panel-heading">System intelligence</div>
+
+                <div class="panel-card">
+                    <h3>GENII CORE</h3>
+                    <p>
+                        Central language and intelligence interface.
+                        Model runtime not yet connected.
+                    </p>
+                </div>
+
+                <div class="panel-heading">Specialist agents</div>
+
+                <div class="agent-item">
+                    <div class="agent-symbol">◈</div>
+                    <div>
+                        <div class="agent-name">Reasoning Agent</div>
+                        <div class="agent-description">Logic and problem solving</div>
+                    </div>
+                </div>
+
+                <div class="agent-item">
+                    <div class="agent-symbol">⌨</div>
+                    <div>
+                        <div class="agent-name">Code Agent</div>
+                        <div class="agent-description">Software engineering</div>
+                    </div>
+                </div>
+
+                <div class="agent-item">
+                    <div class="agent-symbol">∑</div>
+                    <div>
+                        <div class="agent-name">Mathematics Agent</div>
+                        <div class="agent-description">Mathematical computation</div>
+                    </div>
+                </div>
+
+                <div class="agent-item">
+                    <div class="agent-symbol">▦</div>
+                    <div>
+                        <div class="agent-name">Research Agent</div>
+                        <div class="agent-description">Research and synthesis</div>
+                    </div>
+                </div>
+
+                <div class="agent-item">
+                    <div class="agent-symbol">◎</div>
+                    <div>
+                        <div class="agent-name">Language Agent</div>
+                        <div class="agent-description">Language and philology</div>
+                    </div>
+                </div>
+
+                <div class="agent-item">
+                    <div class="agent-symbol">⬡</div>
+                    <div>
+                        <div class="agent-name">Systems Agent</div>
+                        <div class="agent-description">Architecture and computation</div>
+                    </div>
+                </div>
+
+                <div style="height:25px"></div>
+
+                <div class="panel-heading">Model configuration</div>
+
+                <div class="capability">
+                    <span>Core model</span>
+                    <span>Unconnected</span>
+                </div>
+
+                <div class="capability">
+                    <span>Context memory</span>
+                    <span>Pending</span>
+                </div>
+
+                <div class="capability">
+                    <span>Tool execution</span>
+                    <span>Pending</span>
+                </div>
+
+                <div class="capability">
+                    <span>Multimodal engine</span>
+                    <span>Pending</span>
+                </div>
+
+                <div class="capability">
+                    <span>Agent orchestration</span>
+                    <span>Pending</span>
+                </div>
+
+            </aside>
+
+        </div>
+
+        <footer class="footer">
+            <span>GENII ARTIFICIAL INTELLIGENCE</span>
+            <span>GENII CORE · DEVELOPMENT ENVIRONMENT</span>
+            <span>© GENII</span>
+        </footer>
+
+    </main>
+
+</div>
+
+</body>
+</html>
+
+
