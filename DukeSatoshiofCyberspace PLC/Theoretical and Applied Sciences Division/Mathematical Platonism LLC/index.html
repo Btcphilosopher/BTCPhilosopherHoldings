@@ -1,0 +1,1316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CASCADE — Compute Benchmark</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #05050a;
+  --surface: #0b0b14;
+  --surface2: #10101c;
+  --border: #1a1a2a;
+  --border2: #252538;
+  --amber: #f0900a;
+  --amber-glow: rgba(240,144,10,0.15);
+  --amber-dim: #7a4a05;
+  --green: #3ddc84;
+  --red: #ff5c5c;
+  --blue: #5ba3f5;
+  --purple: #b17ef7;
+  --text: #b0b8c8;
+  --text-dim: #404860;
+  --text-bright: #e8eef8;
+  --mono: 'IBM Plex Mono', monospace;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--mono);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(0,0,0,0.04) 3px, rgba(0,0,0,0.04) 4px);
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* ─── HEADER ─── */
+header {
+  border-bottom: 1px solid var(--border);
+  padding: 18px 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: rgba(5,5,10,0.95);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.logo-block { display: flex; align-items: baseline; gap: 18px; }
+
+.logo {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--amber);
+  letter-spacing: 10px;
+  text-shadow: 0 0 30px rgba(240,144,10,0.4);
+}
+
+.logo-sub {
+  font-size: 10px;
+  color: var(--text-dim);
+  letter-spacing: 3px;
+  text-transform: uppercase;
+}
+
+.header-stats {
+  display: flex;
+  gap: 32px;
+}
+
+.hstat {
+  text-align: right;
+}
+
+.hstat-label { font-size: 9px; color: var(--text-dim); letter-spacing: 2px; text-transform: uppercase; }
+.hstat-val { font-size: 16px; color: var(--amber); font-weight: 600; }
+
+/* ─── LAYOUT ─── */
+.layout {
+  display: grid;
+  grid-template-columns: 240px 1fr 300px;
+  min-height: calc(100vh - 61px);
+}
+
+/* ─── LEFT SIDEBAR ─── */
+.sidebar-left {
+  border-right: 1px solid var(--border);
+  padding: 20px 0;
+  overflow-y: auto;
+}
+
+.sidebar-section {
+  padding: 0 16px;
+  margin-bottom: 20px;
+}
+
+.sidebar-label {
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  padding: 8px 16px;
+  margin-bottom: 4px;
+}
+
+.level-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 16px;
+  cursor: pointer;
+  transition: all 0.12s;
+  border-left: 3px solid transparent;
+  position: relative;
+}
+
+.level-item:hover { background: var(--surface); border-left-color: var(--border2); }
+.level-item.active { background: var(--amber-glow); border-left-color: var(--amber); }
+.level-item.locked { opacity: 0.35; cursor: not-allowed; }
+
+.level-item.active .level-item-name { color: var(--amber); }
+
+.level-item-num { font-size: 10px; color: var(--text-dim); width: 20px; }
+.level-item-name { font-size: 12px; color: var(--text); flex: 1; }
+
+.level-item-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-dim);
+  flex-shrink: 0;
+}
+.level-item-dot.solved { background: var(--green); }
+.level-item-dot.active-dot { background: var(--amber); animation: pulse-dot 1.5s infinite; }
+
+@keyframes pulse-dot {
+  0%,100% { opacity: 1; box-shadow: 0 0 0 0 rgba(240,144,10,0.4); }
+  50% { opacity: 0.7; box-shadow: 0 0 0 4px rgba(240,144,10,0); }
+}
+
+.future-levels {
+  padding: 8px 16px;
+  font-size: 10px;
+  color: var(--text-dim);
+  font-style: italic;
+  line-height: 1.8;
+}
+
+/* ─── MAIN GAME AREA ─── */
+.main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 28px 24px;
+  gap: 20px;
+}
+
+.level-header {
+  width: 100%;
+  max-width: 600px;
+}
+
+.level-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 10px;
+}
+
+.level-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text-bright);
+  letter-spacing: 2px;
+}
+
+.level-desc {
+  font-size: 11px;
+  color: var(--text-dim);
+  margin-top: 4px;
+}
+
+.level-metrics {
+  display: flex;
+  gap: 20px;
+}
+
+.metric { text-align: right; }
+.metric-label { font-size: 9px; color: var(--text-dim); letter-spacing: 2px; }
+.metric-val { font-size: 18px; color: var(--amber); font-weight: 600; }
+.metric-val.good { color: var(--green); }
+
+/* ─── GAME GRID ─── */
+.game-area {
+  display: flex;
+  gap: 32px;
+  align-items: flex-start;
+}
+
+.grid-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.grid-title {
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+}
+
+.grid {
+  display: grid;
+  gap: 4px;
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  position: relative;
+}
+
+.cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background 0.1s, transform 0.1s, border-color 0.1s;
+  user-select: none;
+  position: relative;
+  overflow: hidden;
+}
+
+.cell::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at center, rgba(240,144,10,0.3), transparent);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.cell:hover::after { opacity: 1; }
+.cell:hover { border-color: var(--amber-dim); transform: scale(1.06); z-index: 5; }
+
+/* value colors */
+.cell[data-v="0"] { background: #07070f; color: #1e1e30; border-color: #0f0f1a; }
+.cell[data-v="1"] { background: #0a0f20; color: #3050a0; border-color: #131830; }
+.cell[data-v="2"] { background: #0d1530; color: #5080c8; border-color: #182040; }
+.cell[data-v="3"] { background: #102050; color: #80b0f0; border-color: #1e3060; }
+
+.cell.firing {
+  background: var(--amber) !important;
+  color: #000 !important;
+  border-color: #fff8 !important;
+  box-shadow: 0 0 24px var(--amber), 0 0 8px #fff4;
+  animation: cell-fire 0.35s ease-out;
+  z-index: 10;
+}
+
+.cell.just-received {
+  animation: cell-receive 0.3s ease-out;
+}
+
+@keyframes cell-fire {
+  0% { transform: scale(1.4); }
+  60% { transform: scale(0.95); }
+  100% { transform: scale(1); }
+}
+
+@keyframes cell-receive {
+  0% { filter: brightness(2.5); }
+  100% { filter: brightness(1); }
+}
+
+/* ─── PROGRESS BAR ─── */
+.score-display {
+  width: 100%;
+  max-width: 520px;
+}
+
+.score-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--text-dim);
+  margin-bottom: 6px;
+}
+
+.score-bar-track {
+  height: 6px;
+  background: var(--border);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.score-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--amber-dim), var(--amber));
+  border-radius: 3px;
+  transition: width 0.3s ease;
+  position: relative;
+}
+
+.score-bar-fill.win { background: linear-gradient(90deg, #1a6030, var(--green)); }
+
+/* ─── CONTROLS ─── */
+.controls {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.btn {
+  padding: 9px 20px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  border: 1px solid var(--border2);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  transition: all 0.12s;
+}
+
+.btn:hover { border-color: var(--amber); color: var(--amber); }
+.btn.primary { border-color: var(--amber); color: var(--amber); }
+.btn.primary:hover { background: var(--amber); color: #000; font-weight: 700; }
+.btn.danger:hover { border-color: var(--red); color: var(--red); }
+.btn:disabled { opacity: 0.3; cursor: not-allowed; pointer-events: none; }
+
+.msg {
+  font-size: 12px;
+  color: var(--text-dim);
+  min-height: 18px;
+  text-align: center;
+  letter-spacing: 1px;
+}
+
+.msg.win { color: var(--green); }
+.msg.hint { color: var(--blue); }
+.msg.fire { color: var(--amber); }
+
+/* chips remaining indicator */
+.chips-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text);
+}
+
+.chip-pips {
+  display: flex;
+  gap: 5px;
+}
+
+.chip-pip {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--amber);
+  transition: background 0.2s;
+}
+
+.chip-pip.used { background: var(--border); }
+
+/* ─── RIGHT PANEL ─── */
+.panel-right {
+  border-left: 1px solid var(--border);
+  overflow-y: auto;
+}
+
+.right-section {
+  padding: 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.right-label {
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  margin-bottom: 14px;
+}
+
+/* ─── BENCHMARK TABLE ─── */
+.bench-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 10px;
+}
+
+.bench-table th {
+  text-align: left;
+  padding: 5px 6px;
+  color: var(--text-dim);
+  letter-spacing: 1px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.bench-table td {
+  padding: 5px 6px;
+  border-bottom: 1px solid rgba(26,26,42,0.6);
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.bench-table tr.row-current td { color: var(--amber); }
+.bench-table tr.row-locked td { color: var(--text-dim); opacity: 0.5; }
+.bench-table tr.row-solved td { color: var(--green); }
+.bench-table .tdim { color: var(--text-dim); }
+
+/* ─── BOT PANEL ─── */
+.bot-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.bot-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-dim);
+  display: inline-block;
+  margin-right: 6px;
+}
+
+.bot-status-dot.running { background: var(--green); animation: blink 0.8s infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+.bot-label { font-size: 11px; color: var(--text); }
+
+.bot-toggle {
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: var(--text-dim);
+  cursor: pointer;
+  border: 1px solid var(--border);
+  padding: 3px 8px;
+  transition: all 0.12s;
+}
+
+.bot-toggle:hover { border-color: var(--green); color: var(--green); }
+.bot-toggle.on { border-color: var(--green); color: var(--green); }
+
+.bot-log {
+  background: #030306;
+  border: 1px solid var(--border);
+  padding: 8px;
+  height: 110px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.blog-entry {
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.blog-entry.ok { color: var(--green); }
+.blog-entry.info { color: var(--text-dim); }
+.blog-entry.amber { color: var(--amber); }
+.blog-entry.err { color: var(--red); }
+
+.bot-attempts {
+  margin-top: 10px;
+  font-size: 11px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.bot-stat { }
+.bot-stat-label { font-size: 9px; color: var(--text-dim); }
+.bot-stat-val { color: var(--blue); }
+
+/* ─── EXPLAINER ─── */
+.explainer {
+  font-size: 10px;
+  line-height: 1.9;
+  color: var(--text-dim);
+}
+
+.explainer strong { color: var(--text); }
+.explainer .hi { color: var(--amber); }
+.explainer .eq {
+  margin: 8px 0;
+  padding: 6px 10px;
+  background: var(--surface);
+  border-left: 2px solid var(--amber-dim);
+  color: var(--text);
+  font-size: 11px;
+}
+
+/* ─── WIN OVERLAY ─── */
+.win-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(3,3,10,0.92);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 500;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+
+.win-overlay.show { opacity: 1; pointer-events: all; }
+
+.win-box {
+  border: 1px solid var(--amber);
+  background: var(--surface);
+  padding: 40px 50px;
+  text-align: center;
+  box-shadow: 0 0 80px rgba(240,144,10,0.2);
+  animation: win-in 0.4s ease-out;
+}
+
+@keyframes win-in {
+  from { transform: scale(0.9); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+.win-title { font-size: 32px; color: var(--amber); font-weight: 700; letter-spacing: 8px; margin-bottom: 12px; }
+.win-sub { font-size: 13px; color: var(--text); margin-bottom: 24px; }
+.win-stats { font-size: 12px; color: var(--text-dim); margin-bottom: 28px; line-height: 2; }
+.win-stats span { color: var(--amber); }
+
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-block">
+    <div class="logo">CASCADE</div>
+    <div class="logo-sub">Compute Benchmark v0.1 — Chip-Fire Optimization</div>
+  </div>
+  <div class="header-stats">
+    <div class="hstat">
+      <div class="hstat-label">Level</div>
+      <div class="hstat-val" id="h-level">1 / 21</div>
+    </div>
+    <div class="hstat">
+      <div class="hstat-label">Total Topples</div>
+      <div class="hstat-val" id="h-topples">0</div>
+    </div>
+    <div class="hstat">
+      <div class="hstat-label">Session Time</div>
+      <div class="hstat-val" id="h-time">00:00</div>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+
+  <!-- LEFT SIDEBAR -->
+  <div class="sidebar-left">
+    <div class="sidebar-label">Levels</div>
+    <div id="level-list"></div>
+    <div class="future-levels">
+      Levels 8–21 require<br>
+      advanced compute to<br>
+      complete optimally.<br><br>
+      <span style="color:var(--purple)">L15</span> — State space: 10²¹<br>
+      <span style="color:var(--red)">L18</span> — Estimated: months<br>
+      <span style="color:var(--red)">L21</span> — Frontier hardware only
+    </div>
+  </div>
+
+  <!-- MAIN GAME -->
+  <div class="main">
+
+    <div class="level-header">
+      <div class="level-top">
+        <div>
+          <div class="level-title" id="level-title">—</div>
+          <div class="level-desc" id="level-desc">—</div>
+        </div>
+        <div class="level-metrics">
+          <div class="metric">
+            <div class="metric-label">Score</div>
+            <div class="metric-val" id="m-score">0</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Par</div>
+            <div class="metric-val" id="m-par">—</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Chips Left</div>
+            <div class="metric-val" id="m-chips">—</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="game-area">
+      <div class="grid-wrapper">
+        <div class="grid-title">Grid — Click to place a chip</div>
+        <div class="grid" id="game-grid"></div>
+      </div>
+    </div>
+
+    <div class="score-display">
+      <div class="score-row">
+        <span>Cascade Score</span>
+        <span id="score-pct">0%</span>
+      </div>
+      <div class="score-bar-track">
+        <div class="score-bar-fill" id="score-bar" style="width:0%"></div>
+      </div>
+    </div>
+
+    <div class="msg" id="game-msg">Click any cell to place your first chip</div>
+
+    <div class="controls">
+      <button class="btn" id="btn-hint">Hint</button>
+      <button class="btn danger" id="btn-reset">Reset Level</button>
+      <button class="btn primary" id="btn-next" disabled>Next Level →</button>
+    </div>
+
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div class="panel-right">
+
+    <div class="right-section">
+      <div class="right-label">Benchmark Table</div>
+      <table class="bench-table" id="bench-table">
+        <thead>
+          <tr>
+            <th>Lvl</th>
+            <th>Grid</th>
+            <th>Human</th>
+            <th>AI Bot</th>
+          </tr>
+        </thead>
+        <tbody id="bench-tbody"></tbody>
+      </table>
+    </div>
+
+    <div class="right-section">
+      <div class="right-label">
+        Bot Solver
+        <span class="bot-toggle" id="bot-toggle">START</span>
+      </div>
+      <div class="bot-header">
+        <div>
+          <span class="bot-status-dot" id="bot-dot"></span>
+          <span class="bot-label" id="bot-label">Idle</span>
+        </div>
+      </div>
+      <div class="bot-log" id="bot-log"></div>
+      <div class="bot-attempts">
+        <div class="bot-stat">
+          <div class="bot-stat-label">Attempts</div>
+          <div class="bot-stat-val" id="bot-attempts">0</div>
+        </div>
+        <div class="bot-stat">
+          <div class="bot-stat-label">Best Score</div>
+          <div class="bot-stat-val" id="bot-best">0</div>
+        </div>
+        <div class="bot-stat">
+          <div class="bot-stat-label">Sim Speed</div>
+          <div class="bot-stat-val" id="bot-speed">0 / s</div>
+        </div>
+        <div class="bot-stat">
+          <div class="bot-stat-label">Strategy</div>
+          <div class="bot-stat-val" id="bot-strategy">—</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="right-section">
+      <div class="right-label">How This Works</div>
+      <div class="explainer">
+        <strong>Chip-Fire Physics:</strong> Each cell holds chips (0–3). When a cell reaches threshold 4, it <span class="hi">FIRES</span> — losing 4 chips while each orthogonal neighbour gains 1. This can trigger a chain cascade.<br><br>
+
+        <strong>Your goal:</strong> Place chips one at a time to maximise total topple events (the Cascade Score). Beat Par to advance.<br><br>
+
+        <strong>Why this is hard for computers:</strong><br>
+        <div class="eq">State space = 4^(N×N)</div>
+        At 6×6, that's <span class="hi">4.7 × 10²¹</span> states — more than atoms in a grain of sand. Brute force is mathematically impossible. Only learned strategies work.<br><br>
+
+        <strong>Moore's Law Scale:</strong> Each 2 levels roughly doubles the compute needed. A machine that solves level 13 in 1 week needs ~2 years for level 21.<br><br>
+
+        <strong>Human vs Machine:</strong> Humans spot patterns intuitively but can't search deeply. Machines search deeply but need <em>months</em> of reinforcement learning to find good policies on the hardest levels.<br><br>
+
+        This benchmark measures <span class="hi">intelligent compute</span> — not just raw FLOPS.
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- WIN OVERLAY -->
+<div class="win-overlay" id="win-overlay">
+  <div class="win-box">
+    <div class="win-title">LEVEL CLEAR</div>
+    <div class="win-sub" id="win-sub">Par achieved</div>
+    <div class="win-stats" id="win-stats"></div>
+    <button class="btn primary" id="btn-win-next">Next Level →</button>
+    &nbsp;&nbsp;
+    <button class="btn" id="btn-win-close">Close</button>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// LEVEL DEFINITIONS
+// ═══════════════════════════════════════════════════════
+const LEVELS = [
+  {
+    id: 1, name: "IGNITION",
+    size: 3, threshold: 4, chips: 1,
+    par: 10,
+    preload: [[3,3,3],[3,3,3],[3,3,3]],
+    desc: "All cells at 3. Place 1 chip. Find the optimal cell.",
+    humanEst: "< 5 min", botEst: "< 0.001ms", stateSpace: "262K"
+  },
+  {
+    id: 2, name: "ASYMMETRY",
+    size: 3, threshold: 4, chips: 2,
+    par: 14,
+    preload: [[3,2,3],[2,3,2],[3,2,3]],
+    desc: "Checkerboard of near-threshold cells. 2 chips to place.",
+    humanEst: "30 min", botEst: "0.01ms", stateSpace: "262K"
+  },
+  {
+    id: 3, name: "CROSSFIRE",
+    size: 4, threshold: 4, chips: 3,
+    par: 22,
+    preload: [[2,3,3,2],[3,3,3,3],[3,3,3,3],[2,3,3,2]],
+    desc: "4×4 grid. Order of placement now matters critically.",
+    humanEst: "2–4 hours", botEst: "2ms", stateSpace: "4.3B"
+  },
+  {
+    id: 4, name: "AVALANCHE",
+    size: 4, threshold: 4, chips: 5,
+    par: 40,
+    preload: [[3,2,3,2],[2,3,2,3],[3,2,3,2],[2,3,2,3]],
+    desc: "Dense 4×4. A perfect sequence triggers a full avalanche.",
+    humanEst: "1 day", botEst: "30ms", stateSpace: "4.3B"
+  },
+  {
+    id: 5, name: "RESONANCE",
+    size: 5, threshold: 4, chips: 5,
+    par: 50,
+    preload: [[2,3,2,3,2],[3,2,3,2,3],[2,3,3,3,2],[3,2,3,2,3],[2,3,2,3,2]],
+    desc: "5×5 arena. State space crosses 1 quadrillion — brute force dies here.",
+    humanEst: "3 days", botEst: "8 min", stateSpace: "1.1Q"
+  },
+  {
+    id: 6, name: "EARTHQUAKE",
+    size: 5, threshold: 4, chips: 8,
+    par: 85,
+    preload: [[3,3,2,3,3],[3,2,3,2,3],[2,3,3,3,2],[3,2,3,2,3],[3,3,2,3,3]],
+    desc: "More chips, higher pressure. RL agents begin to outperform random search.",
+    humanEst: "1 week", botEst: "6 hours", stateSpace: "1.1Q"
+  },
+  {
+    id: 7, name: "TIPPING POINT",
+    size: 6, threshold: 4, chips: 10,
+    par: 120,
+    preload: [[2,3,2,3,2,3],[3,2,3,2,3,2],[2,3,3,3,3,2],[3,3,2,2,3,3],[2,3,3,3,3,2],[3,2,3,2,3,2]],
+    desc: "6×6. No exhaustive search possible. Only learned heuristics work.",
+    humanEst: "3 weeks", botEst: "2 days", stateSpace: "4.7×10²¹"
+  }
+];
+
+// Benchmark table data (levels 8–21 are theoretical)
+const BENCH_ROWS = [
+  { lv:1,  grid:"3×3",  human:"5 min",    bot:"0.001ms",  ss:"262K"       },
+  { lv:2,  grid:"3×3",  human:"30 min",   bot:"0.01ms",   ss:"262K"       },
+  { lv:3,  grid:"4×4",  human:"3 hrs",    bot:"2ms",      ss:"4.3B"       },
+  { lv:4,  grid:"4×4",  human:"1 day",    bot:"30ms",     ss:"4.3B"       },
+  { lv:5,  grid:"5×5",  human:"3 days",   bot:"8 min",    ss:"1.1Q"       },
+  { lv:6,  grid:"5×5",  human:"1 week",   bot:"6 hrs",    ss:"1.1Q"       },
+  { lv:7,  grid:"6×6",  human:"3 wks",    bot:"2 days",   ss:"4.7×10²¹"  },
+  { lv:8,  grid:"6×6",  human:"2 months", bot:"3 wks",    ss:"4.7×10²¹"  },
+  { lv:9,  grid:"7×7",  human:"4 months", bot:"2 months", ss:"1.6×10²⁹"  },
+  { lv:10, grid:"7×7",  human:"6 months", bot:"5 months", ss:"1.6×10²⁹"  },
+  { lv:11, grid:"8×8",  human:"9 months", bot:"8 months", ss:"5.4×10³⁸"  },
+  { lv:12, grid:"8×8",  human:"1 year",   bot:"1+ year",  ss:"5.4×10³⁸"  },
+  { lv:13, grid:"9×9",  human:"1.5 yr",   bot:"2+ yrs",   ss:"~10⁴⁹"     },
+  { lv:14, grid:"9×9",  human:"2 yrs",    bot:"5+ yrs",   ss:"~10⁴⁹"     },
+  { lv:15, grid:"10×10",human:"2+ yrs",   bot:"10+ yrs",  ss:"~10⁶⁰"     },
+  { lv:16, grid:"12×12",human:"2+ yrs",   bot:"25 yrs",   ss:"~10⁸⁷"     },
+  { lv:17, grid:"14×14",human:"2+ yrs",   bot:"50+ yrs",  ss:"~10¹¹⁹"    },
+  { lv:18, grid:"16×16",human:"2+ yrs",   bot:"100+ yrs", ss:"~10¹⁵⁴"    },
+  { lv:19, grid:"18×18",human:"2+ yrs",   bot:"∞",        ss:"~10¹⁹⁵"    },
+  { lv:20, grid:"20×20",human:"2+ yrs",   bot:"∞",        ss:"~10²⁴⁰"    },
+  { lv:21, grid:"25×25",human:"2+ yrs",   bot:"∞*",       ss:"~10³⁷⁵"    },
+];
+
+// ═══════════════════════════════════════════════════════
+// GAME STATE
+// ═══════════════════════════════════════════════════════
+let currentLevel = 0;
+let grid = [];        // 2D array of chip counts
+let chipsLeft = 0;
+let cascadeScore = 0;
+let sessionTopples = 0;
+let levelWon = false;
+let animating = false;
+let solvedLevels = new Set();
+
+// Bot state
+let botRunning = false;
+let botAttempts = 0;
+let botBestScore = 0;
+let botInterval = null;
+let botSpeedCount = 0;
+let botSpeedTimer = null;
+
+// Timer
+let startTime = Date.now();
+setInterval(() => {
+  const elapsed = Math.floor((Date.now() - startTime) / 1000);
+  const m = String(Math.floor(elapsed / 60)).padStart(2, '0');
+  const s = String(elapsed % 60).padStart(2, '0');
+  document.getElementById('h-time').textContent = `${m}:${s}`;
+}, 1000);
+
+// ═══════════════════════════════════════════════════════
+// CHIP-FIRE PHYSICS
+// ═══════════════════════════════════════════════════════
+function deepCopy(g) { return g.map(r => [...r]); }
+
+function simulatePlacements(g0, size, threshold, placements) {
+  const g = deepCopy(g0);
+  let totalFires = 0;
+  for (const [r, c] of placements) {
+    g[r][c]++;
+    totalFires += resolveToppling(g, size, threshold);
+  }
+  return { score: totalFires, grid: g };
+}
+
+function resolveToppling(g, size, threshold) {
+  let totalFires = 0;
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        if (g[r][c] >= threshold) {
+          g[r][c] -= threshold;
+          if (r > 0) g[r-1][c]++;
+          if (r < size-1) g[r+1][c]++;
+          if (c > 0) g[r][c-1]++;
+          if (c < size-1) g[r][c+1]++;
+          totalFires++;
+          changed = true;
+        }
+      }
+    }
+  }
+  return totalFires;
+}
+
+// ═══════════════════════════════════════════════════════
+// ANIMATED CHIP-FIRE FOR PLAYER
+// ═══════════════════════════════════════════════════════
+async function playerClick(row, col) {
+  if (animating || levelWon || chipsLeft <= 0) return;
+  animating = true;
+
+  const lv = LEVELS[currentLevel];
+  grid[row][col]++;
+  chipsLeft--;
+  updateChipsUI();
+
+  const fires = await animatedResolve(lv.size, lv.threshold);
+  cascadeScore += fires;
+  sessionTopples += fires;
+
+  document.getElementById('h-topples').textContent = sessionTopples;
+  updateScoreUI();
+
+  if (chipsLeft === 0) {
+    endOfChips();
+  }
+
+  animating = false;
+}
+
+async function animatedResolve(size, threshold) {
+  let totalFires = 0;
+  let changed = true;
+
+  while (changed) {
+    changed = false;
+    const toFire = [];
+    for (let r = 0; r < size; r++)
+      for (let c = 0; c < size; c++)
+        if (grid[r][c] >= threshold) toFire.push([r, c]);
+
+    if (toFire.length === 0) break;
+    changed = true;
+
+    for (const [r, c] of toFire) {
+      grid[r][c] -= threshold;
+      if (r > 0) grid[r-1][c]++;
+      if (r < size-1) grid[r+1][c]++;
+      if (c > 0) grid[r][c-1]++;
+      if (c < size-1) grid[r][c+1]++;
+      totalFires++;
+    }
+
+    renderGrid();
+
+    // Flash fired cells
+    for (const [r, c] of toFire) {
+      const el = document.getElementById(`cell-${r}-${c}`);
+      if (el) {
+        el.classList.add('firing');
+        setTimeout(() => el.classList.remove('firing'), 380);
+      }
+    }
+
+    await sleep(180);
+  }
+
+  renderGrid();
+  return totalFires;
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ═══════════════════════════════════════════════════════
+// LEVEL MANAGEMENT
+// ═══════════════════════════════════════════════════════
+function loadLevel(index) {
+  if (index >= LEVELS.length) return;
+  currentLevel = index;
+  const lv = LEVELS[index];
+
+  grid = deepCopy(lv.preload);
+  chipsLeft = lv.chips;
+  cascadeScore = 0;
+  levelWon = false;
+  animating = false;
+
+  // Reset bot
+  stopBot();
+  botAttempts = 0;
+  botBestScore = 0;
+  document.getElementById('bot-attempts').textContent = '0';
+  document.getElementById('bot-best').textContent = '0';
+  clearBotLog();
+  botLog('info', `Level ${lv.id}: ${lv.name} loaded.`);
+  botLog('info', `Grid ${lv.size}×${lv.size}, ${lv.chips} chips, Par: ${lv.par}`);
+
+  document.getElementById('level-title').textContent = `LVL ${lv.id} — ${lv.name}`;
+  document.getElementById('level-desc').textContent = lv.desc;
+  document.getElementById('h-level').textContent = `${lv.id} / 21`;
+  document.getElementById('m-par').textContent = lv.par;
+  document.getElementById('btn-next').disabled = true;
+
+  setMsg('Click any cell to place your first chip', '');
+  updateChipsUI();
+  updateScoreUI();
+  buildGrid(lv.size);
+  renderGrid();
+  updateLevelList();
+  buildBenchTable();
+
+  document.getElementById('win-overlay').classList.remove('show');
+}
+
+function endOfChips() {
+  const lv = LEVELS[currentLevel];
+  const pct = Math.round((cascadeScore / lv.par) * 100);
+
+  if (cascadeScore >= lv.par) {
+    levelWon = true;
+    solvedLevels.add(currentLevel);
+    document.getElementById('btn-next').disabled = false;
+
+    showWinOverlay(cascadeScore, lv.par, lv.chips);
+    updateLevelList();
+    buildBenchTable();
+  } else {
+    setMsg(`Score: ${cascadeScore} / ${lv.par} par (${pct}%) — Reset and try again`, '');
+    document.getElementById('btn-reset').classList.add('primary');
+  }
+}
+
+function showWinOverlay(score, par, chips) {
+  const overlay = document.getElementById('win-overlay');
+  const excess = score - par;
+  document.getElementById('win-sub').textContent =
+    excess >= 0 ? `Par beaten by +${excess} cascade events!` : 'Par matched!';
+  document.getElementById('win-stats').innerHTML =
+    `Cascade Score: <span>${score}</span> &nbsp;|&nbsp; Par: <span>${par}</span><br>` +
+    `Chips Used: <span>${chips}</span> &nbsp;|&nbsp; Efficiency: <span>${Math.round(score/chips)} topples/chip</span>`;
+  overlay.classList.add('show');
+}
+
+function resetLevel() {
+  loadLevel(currentLevel);
+}
+
+function nextLevel() {
+  if (currentLevel < LEVELS.length - 1) {
+    loadLevel(currentLevel + 1);
+  } else {
+    setMsg('All 7 prototype levels complete! Levels 8–21 require advanced compute.', 'win');
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+// GRID RENDER
+// ═══════════════════════════════════════════════════════
+function buildGrid(size) {
+  const container = document.getElementById('game-grid');
+  container.innerHTML = '';
+  container.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+
+  const cellSize = size <= 3 ? 64 : size <= 4 ? 56 : size <= 5 ? 50 : 44;
+  container.style.gap = '4px';
+
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.id = `cell-${r}-${c}`;
+      cell.style.width = cellSize + 'px';
+      cell.style.height = cellSize + 'px';
+      cell.style.fontSize = cellSize > 50 ? '20px' : '16px';
+      cell.addEventListener('click', () => playerClick(r, c));
+      container.appendChild(cell);
+    }
+  }
+}
+
+function renderGrid() {
+  const lv = LEVELS[currentLevel];
+  for (let r = 0; r < lv.size; r++) {
+    for (let c = 0; c < lv.size; c++) {
+      const el = document.getElementById(`cell-${r}-${c}`);
+      if (!el) continue;
+      const v = Math.min(grid[r][c], 3);
+      el.dataset.v = v;
+      el.textContent = grid[r][c] > 0 ? grid[r][c] : '·';
+    }
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+// UI UPDATES
+// ═══════════════════════════════════════════════════════
+function updateScoreUI() {
+  const lv = LEVELS[currentLevel];
+  const pct = Math.min(100, Math.round((cascadeScore / lv.par) * 100));
+  document.getElementById('m-score').textContent = cascadeScore;
+  document.getElementById('score-pct').textContent = pct + '%';
+  const bar = document.getElementById('score-bar');
+  bar.style.width = pct + '%';
+  if (pct >= 100) bar.classList.add('win'); else bar.classList.remove('win');
+}
+
+function updateChipsUI() {
+  document.getElementById('m-chips').textContent = chipsLeft;
+  const el = document.getElementById('m-chips');
+  if (chipsLeft === 0) el.style.color = 'var(--text-dim)';
+  else el.style.color = chipsLeft <= 2 ? 'var(--red)' : 'var(--amber)';
+}
+
+function setMsg(text, cls) {
+  const el = document.getElementById('game-msg');
+  el.textContent = text;
+  el.className = 'msg ' + (cls || '');
+}
+
+function updateLevelList() {
+  const container = document.getElementById('level-list');
+  container.innerHTML = '';
+  LEVELS.forEach((lv, i) => {
+    const item = document.createElement('div');
+    item.className = 'level-item' +
+      (i === currentLevel ? ' active' : '') +
+      (i > solvedLevels.size && i !== currentLevel ? ' locked' : '');
+    item.innerHTML = `
+      <span class="level-item-num">0${lv.id}</span>
+      <span class="level-item-name">${lv.name}</span>
+      <span class="level-item-dot ${solvedLevels.has(i) ? 'solved' : i === currentLevel ? 'active-dot' : ''}"></span>
+    `;
+    item.addEventListener('click', () => {
+      if (i <= solvedLevels.size) loadLevel(i);
+    });
+    container.appendChild(item);
+  });
+}
+
+function buildBenchTable() {
+  const tbody = document.getElementById('bench-tbody');
+  tbody.innerHTML = '';
+  BENCH_ROWS.forEach(row => {
+    const tr = document.createElement('tr');
+    const lv0 = row.lv - 1;
+    const isCurrent = lv0 === currentLevel;
+    const isSolved = solvedLevels.has(lv0);
+    const isLocked = lv0 > solvedLevels.size && lv0 !== currentLevel;
+    tr.className = isCurrent ? 'row-current' : isSolved ? 'row-solved' : isLocked ? 'row-locked' : '';
+    tr.innerHTML = `
+      <td>${row.lv}</td>
+      <td>${row.grid}</td>
+      <td>${row.human}</td>
+      <td>${row.bot}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+// HINT SYSTEM
+// ═══════════════════════════════════════════════════════
+function giveHint() {
+  const lv = LEVELS[currentLevel];
+  if (chipsLeft === 0) { setMsg('No chips left — reset the level', ''); return; }
+
+  // Score every cell for placing next chip
+  let best = -1, bestR = 0, bestC = 0;
+  for (let r = 0; r < lv.size; r++) {
+    for (let c = 0; c < lv.size; c++) {
+      const g2 = deepCopy(grid);
+      g2[r][c]++;
+      const fires = resolveToppling(g2, lv.size, lv.threshold);
+      if (fires > best) { best = fires; bestR = r; bestC = c; }
+    }
+  }
+
+  // Highlight hint cell
+  const el = document.getElementById(`cell-${bestR}-${bestC}`);
+  if (el) {
+    el.style.outline = '2px solid var(--blue)';
+    el.style.outlineOffset = '2px';
+    setTimeout(() => { el.style.outline = ''; el.style.outlineOffset = ''; }, 2500);
+  }
+  setMsg(`Hint: cell [${bestR},${bestC}] — greedy best +${best} topples`, 'hint');
+}
+
+// ═══════════════════════════════════════════════════════
+// BOT SOLVER
+// ═══════════════════════════════════════════════════════
+function botLog(type, msg) {
+  const log = document.getElementById('bot-log');
+  const el = document.createElement('div');
+  el.className = `blog-entry ${type}`;
+  el.textContent = '> ' + msg;
+  log.insertBefore(el, log.firstChild);
+  while (log.children.length > 40) log.removeChild(log.lastChild);
+}
+
+function clearBotLog() {
+  document.getElementById('bot-log').innerHTML = '';
+}
+
+function toggleBot() {
+  if (botRunning) stopBot(); else startBot();
+}
+
+function startBot() {
+  botRunning = true;
+  document.getElementById('bot-dot').classList.add('running');
+  document.getElementById('bot-label').textContent = 'Running…';
+  document.getElementById('bot-toggle').textContent = 'STOP';
+  document.getElementById('bot-toggle').classList.add('on');
+
+  const lv = LEVELS[currentLevel];
+  botLog('amber', `Bot started — ${lv.size}×${lv.size} grid, ${lv.chips} chips`);
+
+  // Pick strategy based on level
+  const strategy = lv.id <= 2 ? 'Exhaustive' : lv.id <= 4 ? 'Greedy+Random' : 'Monte Carlo';
+  document.getElementById('bot-strategy').textContent = strategy;
+
+  botSpeedCount = 0;
+  botSpeedTimer = setInterval(() => {
+    document.getElementById('bot-speed').textContent = botSpeedCount + ' / s';
+    botSpeedCount = 0;
+  }, 1000);
+
+  botInterval = setInterval(() => runBotIteration(lv, strategy), 20);
+}
+
+function stopBot() {
+  botRunning = false;
+  if (botInterval) clearInterval(botInterval);
+  if (botSpeedTimer) clearInterval(botSpeedTimer);
+  document.getElementById('bot-dot').classList.remove('running');
+  document.getElementById('bot-label').textContent = 'Idle';
+  document.getElementById('bot-toggle').textContent = 'START';
+  document.getElementById('bot-toggle').classList.remove('on');
+  document.getElementById('bot-speed').textContent = '0 / s';
+}
+
+function runBotIteration(lv, strategy) {
+  const g0 = deepCopy(lv.preload);
+  let placements = [];
+
+  if (strategy === 'Exhaustive' && lv.id === 1) {
+    // Try every single cell
+    for (let r = 0; r < lv.size; r++) {
+      for (let c = 0; c < lv.size; c++) {
+        const res = simulatePlacements(g0, lv.size, lv.threshold, [[r,c]]);
+        botSpeedCount++;
+        if (res.score > botBestScore) {
+          botBestScore = res.score;
+          document.getElementById('bot-best').textContent = botBestScore;
+          botLog('ok', `New best: [${r},${c}] → score ${res.score}`);
+          if (res.score >= lv.par) {
+            botLog('ok', `*** PAR ACHIEVED! Score ${res.score} ***`);
+            stopBot();
+            return;
+          }
+        }
+      }
+    }
+    botAttempts++;
+    document.getElementById('bot-attempts').textContent = botAttempts;
+    if (botAttempts >= 2) { stopBot(); botLog('ok', 'Exhaustive search complete.'); }
+    return;
+  }
+
+  // Greedy + random
+  const g = deepCopy(g0);
+  for (let i = 0; i < lv.chips; i++) {
+    let best = -1, bestR = 0, bestC = 0;
+    // Greedy with some randomness
+    const cells = [];
+    for (let r = 0; r < lv.size; r++)
+      for (let c = 0; c < lv.size; c++) cells.push([r,c]);
+    
+    // Shuffle a subset
+    const sample = strategy === 'Monte Carlo' 
+      ? cells.sort(() => Math.random() - 0.5).slice(0, Math.ceil(cells.length * 0.5))
+      : cells;
+
+    for (const [r,c] of sample) {
+      const g2 = deepCopy(g);
+      g2[r][c]++;
+      const fires = resolveToppling(g2, lv.size, lv.threshold);
+      if (fires > best || (fires === best && Math.random() < 0.1)) {
+        best = fires; bestR = r; bestC = c;
+      }
+      botSpeedCount++;
+    }
+    placements.push([bestR, bestC]);
+    g[bestR][bestC]++;
+    resolveToppling(g, lv.size, lv.threshold);
+  }
+
+  // Score the full sequence
+  const res = simulatePlacements(g0, lv.size, lv.threshold, placements);
+  botAttempts++;
+  document.getElementById('bot-attempts').textContent = botAttempts;
+
+  if (res.score > botBestScore) {
+    botBestScore = res.score;
+    document.getElementById('bot-best').textContent = botBestScore;
+    const seq = placements.map(([r,c]) => `[${r},${c}]`).join('→');
+    botLog('ok', `Best ${botBestScore} via ${seq}`);
+    if (res.score >= lv.par) {
+      botLog('ok', `*** PAR ACHIEVED after ${botAttempts} attempts ***`);
+      stopBot();
+    }
+  } else if (botAttempts % 50 === 0) {
+    botLog('info', `${botAttempts} attempts | best: ${botBestScore} / ${lv.par} par`);
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+// EVENT LISTENERS
+// ═══════════════════════════════════════════════════════
+document.getElementById('btn-hint').addEventListener('click', giveHint);
+document.getElementById('btn-reset').addEventListener('click', resetLevel);
+document.getElementById('btn-next').addEventListener('click', nextLevel);
+document.getElementById('btn-win-next').addEventListener('click', () => {
+  document.getElementById('win-overlay').classList.remove('show');
+  nextLevel();
+});
+document.getElementById('btn-win-close').addEventListener('click', () => {
+  document.getElementById('win-overlay').classList.remove('show');
+});
+document.getElementById('bot-toggle').addEventListener('click', toggleBot);
+
+// ═══════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════
+loadLevel(0);
+</script>
+</body>
+</html>
